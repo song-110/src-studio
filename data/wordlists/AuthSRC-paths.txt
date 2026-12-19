@@ -1,0 +1,107 @@
+# 教育/政务类站点定向路径（人工挑选，非爆破字典）
+# 只读 GET，命中后必须人工核对内容与业务归属
+# -- 金智/Wisedu 智慧校园与教务工具体系 --
+rsfw/sys/zpglxt/extranet/index.do
+rsfw/sys/emappagelog/config.do
+rsfw/sys/xgxt/*default/index.do
+rsfw/sys/xszpxxglxt/*default/index.do
+xtgl/login_slogin.html
+xtgl/index_initMenu.html
+xtgl/login_getKey
+jwglxt/xtgl/login_slogin.html
+jsxsd/
+kbcx/
+# -- 统一身份认证 / CAS --
+authserver/login
+authserver/status
+authserver/
+cas/
+cas/login
+cas/logout
+# -- 深信服 / VPN / 上网 --
+enlink/
+enlink/sso/login
+por/login_psw.csp
+por/login.csp
+vpn/page/login
+# -- Spring / Java 中间件 --
+actuator
+actuator/env
+actuator/health
+actuator/mappings
+actuator/beans
+actuator/configprops
+actuator/threaddump
+actuator/heapdump
+actuator/gateway/routes
+jolokia/list
+druid/index.html
+druid/basic.json
+druid/websession.html
+druid/sql.html
+whale/conf
+console/
+# -- 常见接口文档 --
+swagger-ui.html
+swagger-ui/index.html
+swagger-resources
+v2/api-docs
+v3/api-docs
+openapi.json
+api/swagger-ui.html
+doc.html
+# -- 版本控制 / 备份 / 配置 --
+.git/HEAD
+.git/config
+.git/index
+.svn/entries
+.svn/wc.db
+.env
+.env.local
+.env.bak
+config.php.bak
+web.config
+WEB-INF/web.xml
+backup.zip
+www.zip
+webroot.zip
+site.zip
+db.sql
+backup.sql
+dump.sql
+.idea/workspace.xml
+.DS_Store
+# -- 运行状态 / 监控 --
+server-status
+nginx_status
+status
+metrics
+health
+prometheus
+# -- 管理后台弱入口（只读探测存在性，不做口令尝试）--
+admin/
+admin/login
+manage/
+manager/html
+backend/
+system/
+plat/
+console/login
+login
+login.htm
+# -- 教育类站点常见 --
+xsc/
+xgc/
+jwc/
+zsb/
+rsc/
+tzgg/
+zbgg/
+notice/
+upload/
+uploads/
+down/
+download/
+include/
+plugins/
+ueditor/

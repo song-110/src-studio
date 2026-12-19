@@ -1,0 +1,7 @@
+# 仅本地联调/自测：只允许回环地址 127.0.0.1，不包括任何外部目标。
+# 不要把它当作真实项目范围；真实测试请使用 scope.yaml。
+domains:
+  - 127.0.0.1
+include_subdomains: false
+exclude: []
+allow_private: true

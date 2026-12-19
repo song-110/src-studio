@@ -1,0 +1,12 @@
+# 范围文件写法示例（RFC 文档保留域名/地址，仅作格式参考）
+domains:
+  - example.edu.cn          # 同时允许子域（取决于 include_subdomains）
+  - "*.app.example.edu.cn"  # 只匹配 app 的子域，不包含裸域
+include_subdomains: true
+ips:
+  - 198.51.100.10
+cidrs:
+  - 198.51.100.0/24
+exclude:
+  - pay.example.edu.cn
+allow_private: false

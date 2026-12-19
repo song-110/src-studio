@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "SRC Studio 猎迹工作台",
+    "description": "把 DSH 会话中的观察、假设、验证、漏洞草稿与 SRC Studio 本地研究图谱同步，并读取本地手法库和工作流。",
+    "detail": "docs/DETAIL.md"
+  }
+}

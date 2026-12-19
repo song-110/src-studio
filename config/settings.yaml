@@ -1,0 +1,57 @@
+# SRC Studio 发行版默认配置（安全默认：低并发、低 QPS）
+# 修改后下一次扫描生效。工作台在启动扫描时会显式传入 --qps（默认 5）。
+project: 我的SRC项目
+
+http:
+  timeout: 8
+  retries: 1
+  threads: 10
+  rate_limit_per_sec: 5
+  verify_tls: false
+  max_body: 524288
+  user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+  proxy: ""
+  extra_headers: {}
+
+subdomain:
+  enabled: true
+  passive_sources: [crt_sh, otx, hackertarget]
+  brute: false
+  wordlist: data/wordlists/subdomains.txt
+  resolvers: [223.5.5.5, 119.29.29.29, 1.1.1.1]
+  dns_timeout: 3
+
+probe:
+  ports: [80, 443, 8080, 8443, 8000, 8888, 9000, 7001, 9090]
+  tls_info: true
+  follow_redirects: true
+
+crawl:
+  enabled: true
+  max_depth: 2
+  max_urls: 300
+  parse_js_paths: true
+
+dirmap:
+  enabled: true
+  wordlist: data/wordlists/dirs.txt
+  extra_paths: []
+  soft404_samples: 3
+  similarity: 0.92
+
+checks:
+  enabled: [exposure, spring, swagger, cors, jsleak, takeover]
+  jsleak:
+    max_js_files: 20
+    max_bytes: 262144
+
+report:
+  formats: [json, md, html]
+  min_severity: info
+  title: SRC 自动化扫描报告
+
+paths:
+  data_dir: data
+  runs_dir: data/runs
+  reports_dir: reports
+  logs_dir: logs

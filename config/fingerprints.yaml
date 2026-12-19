@@ -1,0 +1,152 @@
+# ============================================================
+#  指纹规则库（可直接追加）
+#  patterns 为正则（忽略大小写），会匹配 响应头 + 页面标题 + 前 200KB 正文
+#  命中多条规则都会被记录
+# ============================================================
+
+rules:
+  # ---------- Web 服务器 / 中间件 ----------
+  - name: Nginx
+    patterns: ['(?i)\bserver:\s*nginx']
+  - name: Apache
+    patterns: ['(?i)\bserver:\s*apache']
+  - name: IIS
+    patterns: ['(?i)\bserver:\s*microsoft-iis']
+  - name: OpenResty
+    patterns: ['(?i)openresty']
+  - name: Tomcat
+    patterns: ['(?i)tomcat', '(?i)Apache-Coyote']
+  - name: Jetty
+    patterns: ['(?i)\bjetty\b']
+  - name: WebLogic
+    patterns: ['(?i)weblogic']
+  - name: JBoss
+    patterns: ['(?i)jboss']
+  - name: Cloudflare
+    patterns: ['(?i)cloudflare']
+  - name: Kong
+    patterns: ['(?i)\bserver:\s*kong']
+
+  # ---------- 开发框架 ----------
+  - name: Spring Boot
+    patterns: ['(?i)whitelabel error page', '(?i)"status":\s*404.*"path"']
+  - name: Spring Cloud Gateway
+    patterns: ['(?i)spring cloud gateway']
+  - name: Apache Shiro
+    patterns: ['(?i)rememberMe=deleteMe']
+  - name: Struts2
+    patterns: ['(?i)struts2?', '(?i)\.action\b']
+  - name: ThinkPHP
+    patterns: ['(?i)thinkphp', '(?i)think_var']
+  - name: Laravel
+    patterns: ['(?i)laravel_session', '(?i)laravel']
+  - name: Django
+    patterns: ['(?i)csrfmiddlewaretoken', '(?i)django']
+  - name: Flask
+    patterns: ['(?i)\bwerkzeug\b']
+  - name: Express
+    patterns: ['(?i)x-powered-by:\s*express']
+  - name: PHP
+    patterns: ['(?i)x-powered-by:\s*php']
+  - name: ASP.NET
+    patterns: ['(?i)x-aspnet-version', '(?i)asp\.net']
+  - name: Java
+    patterns: ['(?i)jsessionid']
+
+  # ---------- 前端 ----------
+  - name: Vue
+    patterns: ['(?i)vue(\.min)?\.js', '(?i)data-v-[0-9a-f]{6,}']
+  - name: React
+    patterns: ['(?i)react(-dom)?(\.production)?(\.min)?\.js']
+  - name: Angular
+    patterns: ['(?i)ng-version', '(?i)angular(\.min)?\.js']
+  - name: Next.js
+    patterns: ['(?i)__NEXT_DATA__', '(?i)/_next/static/']
+  - name: Nuxt
+    patterns: ['(?i)__NUXT__']
+  - name: jQuery
+    patterns: ['(?i)jquery[.-]?v?[0-9.]+(\.min)?\.js']
+  - name: Bootstrap
+    patterns: ['(?i)bootstrap(\.min)?\.css']
+  - name: Element UI
+    patterns: ['(?i)element-ui', '(?i)el-button--']
+  - name: Ant Design
+    patterns: ['(?i)ant-design', '(?i)ant-btn']
+
+  # ---------- 常见 CMS / OA ----------
+  - name: WordPress
+    patterns: ['(?i)wp-content/', '(?i)wp-includes/', '(?i)<meta name="generator" content="WordPress']
+  - name: Drupal
+    patterns: ['(?i)drupal', '(?i)sites/default/files']
+  - name: Joomla
+    patterns: ['(?i)joomla', '(?i)/components/com_']
+  - name: Discuz
+    patterns: ['(?i)discuz', '(?i)forum\.php\?mod=']
+  - name: DedeCMS
+    patterns: ['(?i)dedecms', '(?i)/dede/']
+  - name: PHPCMS
+    patterns: ['(?i)phpcms']
+  - name: EmpireCMS
+    patterns: ['(?i)empirecms', '(?i)e/data/']
+  - name: 若依 RuoYi
+    patterns: ['(?i)ruoyi', '(?i)/prod-api/']
+  - name: JEECG
+    patterns: ['(?i)jeecg', '(?i)jeecg-boot']
+  - name: 泛微 e-cology
+    patterns: ['(?i)weaver', '(?i)/wui/index\.html', '(?i)ecology']
+  - name: 致远 OA
+    patterns: ['(?i)seeyon', '(?i)/seeyon/']
+  - name: 通达 OA
+    patterns: ['(?i)tongda', '(?i)/general/']
+  - name: 蓝凌 OA
+    patterns: ['(?i)landray', '(?i)/sys/ui/']
+  - name: 帆软 FineReport
+    patterns: ['(?i)finereport', '(?i)/webroot/decision']
+  - name: 用友 NC
+    patterns: ['(?i)yonyou', '(?i)/nccloud/']
+  - name: 宝塔面板
+    patterns: ['(?i)bt\.cn', '(?i)宝塔']
+
+  # ---------- 平台 / 组件 ----------
+  - name: Swagger UI
+    patterns: ['(?i)swagger-ui', '(?i)swagger-resources']
+  - name: Grafana
+    patterns: ['(?i)grafana']
+  - name: Kibana
+    patterns: ['(?i)kibana']
+  - name: Jenkins
+    patterns: ['(?i)jenkins', '(?i)hudson']
+  - name: GitLab
+    patterns: ['(?i)gitlab']
+  - name: Jira
+    patterns: ['(?i)jira']
+  - name: Confluence
+    patterns: ['(?i)confluence']
+  - name: Nexus
+    patterns: ['(?i)nexus repository']
+  - name: Harbor
+    patterns: ['(?i)harbor']
+  - name: Zabbix
+    patterns: ['(?i)zabbix']
+  - name: MinIO
+    patterns: ['(?i)minio', '(?i)x-minio-deployment-id']
+  - name: Nacos
+    patterns: ['(?i)nacos']
+  - name: Druid
+    patterns: ['(?i)druid']
+  - name: RabbitMQ
+    patterns: ['(?i)rabbitmq']
+  - name: Elasticsearch
+    patterns: ['(?i)"cluster_name".*"cluster_uuid"']
+  - name: Kubernetes Dashboard
+    patterns: ['(?i)kubernetes dashboard']
+  - name: phpMyAdmin
+    patterns: ['(?i)phpmyadmin']
+  - name: Docker Registry
+    patterns: ['(?i)docker-distribution']
+  - name: Webmin
+    patterns: ['(?i)webmin']
+  - name: CouchDB
+    patterns: ['(?i)"couchdb"']
+  - name: EyouCMS
+    patterns: ['(?i)powered by eyoucms', '(?i)/public/static/common/js/ey_global\.js', '(?i)\?m=home&c=']

@@ -1,0 +1,1682 @@
+{
+  "version": 1,
+  "updated": "2026-12-19",
+  "notice": "方法卡是研究提示，不是执行授权；一切测试以 scope、授权清单、时间窗与平台规则为准。",
+  "sources": [
+    {
+      "id": "src-hunter-core",
+      "title": "SRC 漏洞猎手主控内核",
+      "path": ".dsh/skills/src-hunter-core/SKILL.md"
+    },
+    {
+      "id": "src-recon",
+      "title": "授权范围资产侦察",
+      "path": ".dsh/skills/src-recon/SKILL.md"
+    },
+    {
+      "id": "src-vuln-playbook",
+      "title": "漏洞最小证明手册",
+      "path": ".dsh/skills/src-vuln-playbook/SKILL.md"
+    },
+    {
+      "id": "src-validate",
+      "title": "9 问验证门与定级",
+      "path": ".dsh/skills/src-validate/SKILL.md"
+    },
+    {
+      "id": "src-report",
+      "title": "漏洞报告写作",
+      "path": ".dsh/skills/src-report/SKILL.md"
+    },
+    {
+      "id": "src-toolbox",
+      "title": "工具箱与编排契约",
+      "path": ".dsh/skills/src-toolbox/SKILL.md"
+    },
+    {
+      "id": "owasp-web-audit",
+      "title": "OWASP Top 10:2025 审计清单",
+      "path": ".dsh/skills/owasp-web-audit/SKILL.md"
+    },
+    {
+      "id": "osrc-vuln-formatter",
+      "title": "OSRC 六章格式化",
+      "path": ".dsh/skills/osrc-vuln-formatter/SKILL.md"
+    }
+  ],
+  "categories": [
+    "信息与配置",
+    "认证与授权",
+    "注入与解析",
+    "文件与执行",
+    "业务与客户端",
+    "资产与云"
+  ],
+  "techniques": [
+    {
+      "id": "info-exposure",
+      "name": "信息泄露 / 配置暴露",
+      "category": "信息与配置",
+      "phase": "验证",
+      "aliases": [
+        "actuator",
+        "Swagger",
+        "druid",
+        "nacos",
+        "phpinfo",
+        ".git",
+        "备份文件",
+        "JS 泄露"
+      ],
+      "summary": "公开可读的运行时配置、接口文档、目录/备份文件与前端残留。先证明“结构”，不下载业务数据。",
+      "where": [
+        "/actuator/env|heapdump|mappings|info",
+        "/druid/index.html",
+        "/swagger-ui.html",
+        "/v2/api-docs",
+        "/openapi.json",
+        "/.env",
+        "/.git/config",
+        "phpinfo.php",
+        "备份/导出/日志文件",
+        "前端 JS 的 baseURL 与配置对象"
+      ],
+      "signals": [
+        "指纹像 Spring / 中间件 / 旧 CMS",
+        "目录命中 200 且内容不是登录/错误模板",
+        "文档/配置页含运行时的结构性字段",
+        "JS 里出现内网域名或非占位符配置键"
+      ],
+      "minimal_proof": [
+        "访问 1 次，用最小响应证明结构（如 activeProfiles/paths/refs 头/非占位符配置键）",
+        "swagger/openapi 只证明 schema 可匿名读取，记录接口数量而非业务数据",
+        "密钥类只证明格式与上下文，绝不实测"
+      ],
+      "evidence": [
+        "curl 或浏览器请求与原始响应（截取必要行）",
+        "匿名状态截图或页面上下文原图",
+        "说明哪些字段能证明影响、哪些已脱敏"
+      ],
+      "stop": [
+        "下载 heapdump 分析、clone .git、读 .env 全量、用泄露凭据登录任何系统",
+        "确认真实用户数据/凭据即停",
+        "只有版本号或占位符 → 降级/丢弃"
+      ],
+      "bottlenecks": [
+        {
+          "when": "只有版本/页脚信息",
+          "search": [
+            "site:域名 inurl:actuator",
+            "site:域名 inurl:swagger-ui",
+            "site:域名 inurl:api-docs",
+            "JS 搜索 swagger / actuator / .env"
+          ],
+          "next": [
+            "不把版本当结论；转去公开文档/配置/只读接口查结构",
+            "对照平台忽略清单，确认是否值得继续"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate",
+        "src-recon"
+      ]
+    },
+    {
+      "id": "unauth-api",
+      "name": "未授权 API / 认证矩阵",
+      "category": "认证与授权",
+      "phase": "验证",
+      "aliases": [
+        "无 token 200",
+        "匿名接口",
+        "认证矩阵",
+        "被放行接口",
+        "API 文档"
+      ],
+      "summary": "对同类只读接口做匿名 vs 自控账号对照，找“被放行”的接口，而不是批量遍历。",
+      "where": [
+        "统一认证前的登录/注册/验证码/配置接口",
+        "移动端与小程序 API",
+        "/api/* 只读接口",
+        "健康检查、版本、公开字典",
+        "Swagger/OpenAPI 列出的端点",
+        "JS baseURL 指向的网关"
+      ],
+      "signals": [
+        "同一业务目录下匿名 200 而兄弟接口 401/403",
+        "匿名响应含业务字段/对象结构而非登录页",
+        "移动端接口与 Web 端鉴权不一致",
+        "公开文档里有未标注鉴权的只读接口"
+      ],
+      "minimal_proof": [
+        "只读 GET 1 次/接口；匿名响应返回非公开业务字段，兄弟接口 401/403 作对照",
+        "只取 1 条或脱敏摘要，不遍历 ID",
+        "记录响应类型、状态、长度、关键字段"
+      ],
+      "evidence": [
+        "匿名/登录对照请求各 1（脱敏）",
+        "状态码、长度与关键字段差异"
+      ],
+      "stop": [
+        "只读、只取 1 条；不遍历 ID",
+        "真实数据/写入能力即停；WAF/封禁即停",
+        "确认“被放行”并保留对照即停"
+      ],
+      "bottlenecks": [
+        {
+          "when": "全部 401",
+          "search": [
+            "site:域名 swagger / api-docs / graphql",
+            "登录前页面 Network 中匿名调用的接口",
+            "公开帮助中心/开发者文档/JS public 前缀"
+          ],
+          "next": [
+            "只测健康检查/配置/公开字典/登录前流程",
+            "全部严格保护则记录并切换资产"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate"
+      ]
+    },
+    {
+      "id": "idor",
+      "name": "越权（IDOR / 水平 / 垂直）",
+      "category": "认证与授权",
+      "phase": "验证",
+      "aliases": [
+        "越权",
+        "对象级授权",
+        "BOLA",
+        "双账号",
+        "IDOR"
+      ],
+      "summary": "对象标识可控但服务端不校验归属。必须两个自控账号，只读、只证 1 条即停。",
+      "where": [
+        "详情/订单/资料/通知/下载/导出/附件/审批/消息",
+        "id/uid/no/order_id/path 段",
+        "GraphQL node(id:)",
+        "/admin 下只读列表"
+      ],
+      "signals": [
+        "A 账号能看到自己的对象标识",
+        "把标识换成相邻/另一自控账号对象时响应有差异",
+        "响应含手机号/地址/成绩/证件等非公开字段",
+        "同一接口列表隐藏但详情直接可读"
+      ],
+      "minimal_proof": [
+        "A 创建/拥有对象 X；B 创建/拥有对象 Y",
+        "用 A 会话只读请求 Y 1 次，返回 Y 的非公开字段 1 个即可",
+        "保留 A 查 X 的对照与 B 查 Y 的对照；不写不删不改"
+      ],
+      "evidence": [
+        "A/B 自控账号说明",
+        "两个对照请求/响应",
+        "响应字段脱敏摘要",
+        "原图（如有）"
+      ],
+      "stop": [
+        "必须双自控账号",
+        "不遍历、不读真实用户数据、不修改",
+        "拿到 1 条即停；无第二账号时只标线索"
+      ],
+      "bottlenecks": [
+        {
+          "when": "只有一个账号",
+          "search": [
+            "查看项目是否允许自助注册/测试账号",
+            "从正常流程中找匿名只读接口"
+          ],
+          "next": [
+            "越权结论保持线索，等待第二个自控账号",
+            "转做匿名对照与业务状态机只读分析"
+          ]
+        },
+        {
+          "when": "找不到对象标识",
+          "search": [
+            "正常操作页面 Network 看响应字段",
+            "JS 里搜 id/uid/no/order 参数"
+          ],
+          "next": [
+            "先画对象关系与业务状态",
+            "只对一个可控对象做 A/B 对照"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate"
+      ]
+    },
+    {
+      "id": "auth-session",
+      "name": "认证与会话（JWT / OAuth / CAS / 重置）",
+      "category": "认证与授权",
+      "phase": "验证",
+      "aliases": [
+        "JWT",
+        "OAuth",
+        "CAS",
+        "SSO",
+        "密码重置",
+        "会话固定"
+      ],
+      "summary": "认证边界配置或令牌校验缺陷。只分析自控账号/公开配置，不爆破、不接管他人账号。",
+      "where": [
+        "登录响应/Cookie/JWT alg,kid",
+        "OAuth redirect_uri/state/PKCE",
+        "CAS service/ticket",
+        "SSO 回调",
+        "密码重置链接参数",
+        "会话 Cookie 作用域"
+      ],
+      "signals": [
+        "三段 Base64URL 或可解码 JWT",
+        "/oauth/authorize、/cas/login、/sso 入口",
+        "重置链接含可观察令牌/时间戳"
+      ],
+      "minimal_proof": [
+        "只读/离线分析；对自控账号改自身 payload 保持原签名重放 1 次，看是否被接受",
+        "重置流程只走自己账号，不猜他人 token",
+        "记录服务端是否真的校验签名/状态"
+      ],
+      "evidence": [
+        "前后 token 差异（脱敏）",
+        "接口响应状态与字段",
+        "流程复现步骤与声明"
+      ],
+      "stop": [
+        "不爆破密钥/验证码/令牌",
+        "不登录他人账号、不接管",
+        "出现可伪造/可接管即停"
+      ],
+      "bottlenecks": [
+        {
+          "when": "没有可分析的 token",
+          "search": [
+            "公开 JS 搜索 token/jwt/cas/sso/redirect_uri",
+            "文档/帮助中心查登录方式"
+          ],
+          "next": [
+            "转向未授权只读接口与对象级授权"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate"
+      ]
+    },
+    {
+      "id": "ssrf",
+      "name": "SSRF（服务端请求伪造）",
+      "category": "注入与解析",
+      "phase": "验证",
+      "aliases": [
+        "服务端请求",
+        "URL 抓取",
+        "Webhook",
+        "图片预览",
+        "PDF 渲染"
+      ],
+      "summary": "服务端按用户输入发起请求。只证明 1 个可达目标，不扫内网、不取凭据。",
+      "where": [
+        "URL 抓取/图片上传",
+        "Webhook/回调",
+        "文档预览/导入",
+        "PDF/截图渲染",
+        "代理/回调地址",
+        "分享卡片抓取"
+      ],
+      "signals": [
+        "参数值是 URL/域名",
+        "“从链接导入/预览/测试连接”",
+        "响应含内网标题、banner 或耗时差异",
+        "HTTP 回连到自控观测点"
+      ],
+      "minimal_proof": [
+        "让服务端请求 1 个可控/可观测地址，证明可达（响应差异或 HTTP 回连）",
+        "DNSLog 只能作辅助，不能作唯一证据",
+        "只到可达性，不进一步利用"
+      ],
+      "evidence": [
+        "触发请求与响应差异",
+        "回调日志（脱敏）",
+        "目标与参数位置"
+      ],
+      "stop": [
+        "不扫段、不探测内网端口范围",
+        "不读云元数据凭据、不当跳板",
+        "确认可达 1 个目标即停；敏感响应立刻停"
+      ],
+      "bottlenecks": [
+        {
+          "when": "没有回显",
+          "search": [
+            "看导入/预览/Webhook 等功能入口",
+            "JS 中搜 url/callback/webhook/fetch/remote"
+          ],
+          "next": [
+            "用自控 HTTP 观测点时延/回连对照",
+            "仍只测 1 个目标"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate"
+      ]
+    },
+    {
+      "id": "sqli",
+      "name": "SQL 注入",
+      "category": "注入与解析",
+      "phase": "验证",
+      "aliases": [
+        "SQLi",
+        "报错注入",
+        "布尔盲注",
+        "延时盲注",
+        "参数化"
+      ],
+      "summary": "只证明存在，不拖库、不写文件。优先报错型 1 请求，盲注需稳定对照。",
+      "where": [
+        "搜索/筛选/排序/分页参数",
+        "详情 ID",
+        "公开查询接口",
+        "导出条件",
+        "老产品或特定接口"
+      ],
+      "signals": [
+        "单引号触发数据库报错",
+        "布尔/延时稳定差异",
+        "产品版本线索（仅假设）"
+      ],
+      "minimal_proof": [
+        "报错型：1 次触发数据库报错并回显",
+        "布尔型：and 1=1 / and 1=2 对照，稳定 3 次",
+        "延时型：与基线对照 3 次；只证明 database()/version() 级，不取业务表"
+      ],
+      "evidence": [
+        "对照与测试请求/响应",
+        "3 次延时表/差异表",
+        "确认报错来自 DB 驱动的说明"
+      ],
+      "stop": [
+        "禁止 into outfile、--dump、堆叠写、批量拖库、--os-shell、WAF 绕过",
+        "触发数据库报错即记录并停",
+        "出现业务数据/WAF/限流即停"
+      ],
+      "bottlenecks": [
+        {
+          "when": "可疑参数全被拦截",
+          "search": [
+            "查登录前公开查询/导出功能",
+            "JS 中搜 search/query/sort/orderBy/filter"
+          ],
+          "next": [
+            "不在 WAF 上绕；转为状态与授权问题",
+            "归档为不可测并写原因"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate",
+        "src-toolbox"
+      ]
+    },
+    {
+      "id": "xss",
+      "name": "XSS（跨站脚本）",
+      "category": "业务与客户端",
+      "phase": "验证",
+      "aliases": [
+        "反射 XSS",
+        "存储 XSS",
+        "DOM XSS",
+        "弹窗"
+      ],
+      "summary": "只证明一次弹窗，不窃取 Cookie、不挂马、不钓鱼。",
+      "where": [
+        "搜索回显/筛选",
+        "资料/昵称/留言/反馈",
+        "富文本/J 编辑器",
+        "存储后展示的列表/详情",
+        "DOM innerHTML/location sink"
+      ],
+      "signals": [
+        "输入原样进入 HTML/属性/脚本/URL 上下文",
+        "HTML 实体编码缺失",
+        "存储后其他页面展示"
+      ],
+      "minimal_proof": [
+        "最小演示 payload（如 alert(1)）触发一次弹窗",
+        "DOM 型说明 source→sink 路径",
+        "仅在自己的账号/数据上测试存储型"
+      ],
+      "evidence": [
+        "payload 与上下文截图（原图）",
+        "请求/响应或 DOM 上下文说明",
+        "影响面与交互条件"
+      ],
+      "stop": [
+        "不窃取 Cookie、不挂马、不钓鱼",
+        "存储型测试后清理（若可）",
+        "不向真实用户投放；出现真实数据即停"
+      ],
+      "bottlenecks": [
+        {
+          "when": "输入被过滤",
+          "search": [
+            "浏览器 DevTools 看 DOM 实际渲染位置",
+            "JS 搜 innerHTML/eval/document.write/postMessage"
+          ],
+          "next": [
+            "找存储后二次渲染上下文",
+            "不做 WAF 绕过；记录编码/过滤结果"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate"
+      ]
+    },
+    {
+      "id": "upload",
+      "name": "文件上传",
+      "category": "文件与执行",
+      "phase": "验证",
+      "aliases": [
+        "头像上传",
+        "附件上传",
+        "导入",
+        "解析执行"
+      ],
+      "summary": "只上传 1 个无害证明文件，证明可解析/可执行即停并删除。",
+      "where": [
+        "头像/附件/证件",
+        "导入/编辑器",
+        "OSS 直传",
+        "旧产品上传接口"
+      ],
+      "signals": [
+        "上传后返回 URL/ID",
+        "可预览/解析",
+        "扩展名/类型处理差异"
+      ],
+      "minimal_proof": [
+        "上传 1 个无害证明文件（仅证明解析逻辑）",
+        "访问返回 URL 证明解析/执行即停",
+        "测试文件立即删除并记录"
+      ],
+      "evidence": [
+        "上传请求/响应",
+        "访问结果截图（原图）",
+        "删除测试文件记录"
+      ],
+      "stop": [
+        "不上传 webshell、不驻留、不覆盖他人文件",
+        "不传大文件、不存真实数据",
+        "证明可解析即停并删除"
+      ],
+      "bottlenecks": [
+        {
+          "when": "上传点找不到",
+          "search": [
+            "页面/JS 中搜 upload/import/avatar/file/attachment"
+          ],
+          "next": [
+            "只做正常文件流程，确认入口与目的",
+            "无授权写入条件时归档线索"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate"
+      ]
+    },
+    {
+      "id": "file-read",
+      "name": "文件读取 / 路径穿越 / 任意下载",
+      "category": "文件与执行",
+      "phase": "验证",
+      "aliases": [
+        "LFI",
+        "路径穿越",
+        "任意下载",
+        "文件读取"
+      ],
+      "summary": "只读 1 个通用文件证明可读，不打包源码/配置，不写文件。",
+      "where": [
+        "下载接口 filename/path/file",
+        "图片/附件预览",
+        "导出",
+        "模板/日志查看",
+        "旧系统"
+      ],
+      "signals": [
+        "参数是文件名/路径",
+        "下载文件名可控",
+        "错误信息含文件系统路径"
+      ],
+      "minimal_proof": [
+        "读取 /etc/passwd 前 3 行、win.ini 或 WEB-INF/web.xml 1 行",
+        "证明可读即停",
+        "不包含远程文件、不写日志"
+      ],
+      "evidence": [
+        "请求与响应片段",
+        "通用文件路径与来源说明",
+        "确认非公开静态文件的证据"
+      ],
+      "stop": [
+        "不打包源码/配置/密钥、不读业务数据",
+        "证明可读即停；出现应用配置/真实数据立即停"
+      ],
+      "bottlenecks": [
+        {
+          "when": "找不到参数",
+          "search": [
+            "JS/文档中搜 download/file/pdf/export/attachment/filename"
+          ],
+          "next": [
+            "只对候选参数 1 次只读验证",
+            "无差异则记录并切换"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate"
+      ]
+    },
+    {
+      "id": "command-ssti",
+      "name": "命令执行 / 模板注入 / 表达式注入",
+      "category": "文件与执行",
+      "phase": "验证",
+      "aliases": [
+        "RCE",
+        "SSTI",
+        "SpEL",
+        "OGNL",
+        "注入回显"
+      ],
+      "summary": "只做无副作用计算/身份证明，证明即停；不写文件、不反弹、不横向。",
+      "where": [
+        "导入/导出/图片处理/PDF",
+        "后台任务",
+        "模板渲染",
+        "旧组件",
+        "参数进入命令/表达式"
+      ],
+      "signals": [
+        "{{7*7}} 返回 49",
+        "表达式错误回显",
+        "参数参与系统命令/模板",
+        "产品公开公告线索（仅假设）"
+      ],
+      "minimal_proof": [
+        "表达式类只做无副作用计算证明",
+        "命令注入类仅使用无副作用的身份证明且以项目规则允许为前提",
+        "证明即停，不进一步利用"
+      ],
+      "evidence": [
+        "请求/响应最小片段",
+        "实际回显页面原图",
+        "停止声明（未进一步利用）"
+      ],
+      "stop": [
+        "不写文件/反弹 shell/横向/提权/驻留",
+        "证明执行即停；出现权限边界立即停",
+        "禁止在不确定入口上堆 payload"
+      ],
+      "bottlenecks": [
+        {
+          "when": "找不到入口",
+          "search": [
+            "查文件导入/导出/预览/渲染等功能",
+            "查组件版本与公开公告，只做行为验证"
+          ],
+          "next": [
+            "不在所有参数上试 payload",
+            "无入口时记假设并切换"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate"
+      ]
+    },
+    {
+      "id": "business-logic",
+      "name": "业务逻辑 / 状态机",
+      "category": "业务与客户端",
+      "phase": "验证",
+      "aliases": [
+        "价格篡改",
+        "优惠券",
+        "审批绕过",
+        "状态跳跃",
+        "资损"
+      ],
+      "summary": "高价值但最需要边界：用自控账号与测试对象证明状态/金额差异；不真实支付、不批量。",
+      "where": [
+        "价格/数量/优惠券/积分/退款",
+        "审批流",
+        "订单/申请状态",
+        "邀请/分享",
+        "签到/兑换",
+        "导入/导出"
+      ],
+      "signals": [
+        "客户端传金额/状态/角色",
+        "流程可跳步",
+        "同一资源重复提交",
+        "权限与状态耦合"
+      ],
+      "minimal_proof": [
+        "在自控账号 + 测试对象上证明一次差异",
+        "只读越权优先；写操作须项目规则允许且可恢复",
+        "写明前置、操作、实际结果、期望结果"
+      ],
+      "evidence": [
+        "前后状态对照",
+        "测试账号与测试对象说明",
+        "实际请求/响应",
+        "恢复/未影响说明"
+      ],
+      "stop": [
+        "不真实支付/退款、不消耗真实库存、不改生产数据",
+        "必须写入时先报备并按最小影响恢复",
+        "出现真实资金/真实用户数据立即停"
+      ],
+      "bottlenecks": [
+        {
+          "when": "没有测试沙箱/两账号",
+          "search": [
+            "查项目是否提供测试环境或测试账号",
+            "公开规则是否允许自助注册"
+          ],
+          "next": [
+            "高影响结论保持线索，不提交推测",
+            "转只读接口与匿名业务面"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate"
+      ]
+    },
+    {
+      "id": "cors",
+      "name": "CORS 配置错误",
+      "category": "业务与客户端",
+      "phase": "验证",
+      "aliases": [
+        "跨域读取",
+        "Origin 反射",
+        "credentials"
+      ],
+      "summary": "只有“回显 Origin + Allow-Credentials + 返回用户相关数据”才有较高价值；不实际窃取。",
+      "where": [
+        "业务 API",
+        "用户信息接口",
+        "上传接口",
+        "开放平台接口"
+      ],
+      "signals": [
+        "任意 Origin 被回显",
+        "Access-Control-Allow-Credentials: true",
+        "接口返回用户相关数据"
+      ],
+      "minimal_proof": [
+        "带非本站 Origin 的只读请求 1 次，记录响应头组合",
+        "确认接口确实返回用户相关数据（最小化）"
+      ],
+      "evidence": [
+        "请求/响应头",
+        "Origin 差异对照",
+        "影响说明（不搭钓鱼页）"
+      ],
+      "stop": [
+        "不搭建恶意页实际窃取",
+        "不批量测试 Origin",
+        "平台忽略孤立 CORS 时不夸大"
+      ],
+      "bottlenecks": [
+        {
+          "when": "只有 * 无 credentials",
+          "search": [
+            "看是否还有同域/子域可带凭证的接口"
+          ],
+          "next": [
+            "不作为高危；归档为信息/低危"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate"
+      ]
+    },
+    {
+      "id": "subdomain-takeover",
+      "name": "子域接管",
+      "category": "资产与云",
+      "phase": "验证",
+      "aliases": [
+        "CNAME 悬空",
+        "SaaS 接管",
+        "dangling DNS"
+      ],
+      "summary": "CNAME 指向已释放的第三方资源。只证明 dangling，不注册、不上传。",
+      "where": [
+        "GitHub Pages / S3 / Heroku / Azure 等边缘子域",
+        "CNAME 链尾指向第三方 SaaS",
+        "历史页面默认占位/404"
+      ],
+      "signals": [
+        "CNAME 指向第三方",
+        "资源可被创建",
+        "历史解析/证书不匹配"
+      ],
+      "minimal_proof": [
+        "记录 CNAME 链与第三方侧未认领响应 1 次",
+        "不实际注册/占用/上传"
+      ],
+      "evidence": [
+        "dig/nslookup 输出",
+        "HTTP 响应/页面截图",
+        "归属与原用途说明"
+      ],
+      "stop": [
+        "不注册/占用资源、不上传、不钓鱼",
+        "不确定归属/资源状态就停"
+      ],
+      "bottlenecks": [
+        {
+          "when": "CNAME 指向 CDN",
+          "search": [
+            "查是否只是共享 CDN/反代"
+          ],
+          "next": [
+            "不是接管，停止在该方向投入"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate",
+        "src-recon"
+      ]
+    },
+    {
+      "id": "csrf-open-redirect",
+      "name": "CSRF / 开放重定向",
+      "category": "业务与客户端",
+      "phase": "验证",
+      "aliases": [
+        "next 参数",
+        "redirect_uri",
+        "CSRF token",
+        "302"
+      ],
+      "summary": "只对自控账号/测试数据验证；平台通常忽略孤立跳转，需证明认证/token 影响。",
+      "where": [
+        "改密/改绑/删除/审批等敏感操作",
+        "登录后 next/redirect_uri/service 参数",
+        "OAuth 回调"
+      ],
+      "signals": [
+        "状态变更无 CSRF token 且 SameSite 未设置",
+        "外部 URL 返回 302 且 Location 可控"
+      ],
+      "minimal_proof": [
+        "CSRF：自控账号/测试数据最小影响验证，立即恢复",
+        "重定向：参数替换 1 次返回 302 外域"
+      ],
+      "evidence": [
+        "请求/响应对照",
+        "恢复或未影响说明",
+        "交互条件"
+      ],
+      "stop": [
+        "不对真实用户发起；不用于钓鱼/OAuth 窃取",
+        "证明后停止并恢复"
+      ],
+      "bottlenecks": [
+        {
+          "when": "孤立跳转被忽略",
+          "search": [
+            "查该跳转是否出现在 OAuth/SSO/重置流程"
+          ],
+          "next": [
+            "能证明认证/token 影响才升级；否则归档"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate"
+      ]
+    },
+    {
+      "id": "xxe",
+      "name": "XXE（XML 外部实体）",
+      "category": "注入与解析",
+      "phase": "验证",
+      "aliases": [
+        "外部实体",
+        "SOAP",
+        "OOXML",
+        "SVG 解析"
+      ],
+      "summary": "只证明解析发生，读取通用文件 1 行或自控回调即停；不扫内网。",
+      "where": [
+        "XML 接口/SOAP",
+        "docx/xlsx/svg/xml 导入",
+        "图片元数据解析",
+        "旧组件"
+      ],
+      "signals": [
+        "Content-Type 为 XML",
+        "上传解析 OOXML",
+        "解析器支持外部实体"
+      ],
+      "minimal_proof": [
+        "提交最小 XML 证明解析发生（通用文件 1 行或自控回调）",
+        "不读源码/配置、不扫内网"
+      ],
+      "evidence": [
+        "请求/响应或回调日志",
+        "解析入口与参数说明"
+      ],
+      "stop": [
+        "不读源码/配置、不内网探测、不盲 XXE 外带",
+        "证明解析即停"
+      ],
+      "bottlenecks": [
+        {
+          "when": "找不到 XML 入口",
+          "search": [
+            "查导入/预览/旧接口与 Content-Type 支持"
+          ],
+          "next": [
+            "仅对确认解析 XML 的入口测试",
+            "无入口则归档"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate"
+      ]
+    },
+    {
+      "id": "deserialization-cve",
+      "name": "反序列化 / 组件漏洞",
+      "category": "注入与解析",
+      "phase": "验证",
+      "aliases": [
+        "组件 CVE",
+        "反序列化入口",
+        "版本匹配",
+        "ysoserial"
+      ],
+      "summary": "只证明可控数据进入反序列化入口或组件行为与版本匹配；不构造利用链、不执行 gadget。",
+      "where": [
+        "cookie/token/cache/消息的序列化对象",
+        "旧组件版本线索",
+        "公开公告 + 行为验证"
+      ],
+      "signals": [
+        "Base64 解码出现序列化头（如 rO0AB）",
+        "报错/行为与已知组件一致",
+        "版本指纹（仅假设）"
+      ],
+      "minimal_proof": [
+        "只证明入口可控或组件行为",
+        "版本匹配 + 最小行为验证",
+        "不执行利用链、不反弹 shell"
+      ],
+      "evidence": [
+        "解码头/上下文（脱敏）",
+        "行为验证请求/响应",
+        "版本与行为一致性说明"
+      ],
+      "stop": [
+        "不执行 gadget、不反弹 shell、不打内网、不批量 PoC",
+        "入口可控即停；出现执行迹象立即停"
+      ],
+      "bottlenecks": [
+        {
+          "when": "只有版本",
+          "search": [
+            "查公开安全公告与产品版本"
+          ],
+          "next": [
+            "无行为验证不提交；转其他入口"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate"
+      ]
+    },
+    {
+      "id": "graphql-api",
+      "name": "GraphQL / API 专项",
+      "category": "认证与授权",
+      "phase": "验证",
+      "aliases": [
+        "GraphQL",
+        "introspection",
+        "OpenAPI",
+        "node(id:)"
+      ],
+      "summary": "introspection 与字段级越权均走最小证明；不做别名放大、不批量拉取。",
+      "where": [
+        "/graphql、/api/graphql",
+        "Swagger/OpenAPI",
+        "移动端聚合 API"
+      ],
+      "signals": [
+        "introspection 返回 schema",
+        "node(id:) 可访问对象",
+        "公开 API 文档"
+      ],
+      "minimal_proof": [
+        "introspection 1 次返回 schema",
+        "字段级越权用两个自控账号只读 1 次",
+        "仅记录内部 mutation 名，不执行"
+      ],
+      "evidence": [
+        "schema 摘要",
+        "双账号对照请求",
+        "接口文档来源"
+      ],
+      "stop": [
+        "不用别名放大/批量取数/遍历节点；不绕限流",
+        "越权读到 1 条真实他人数据即停"
+      ],
+      "bottlenecks": [
+        {
+          "when": "introspection 关闭",
+          "search": [
+            "从公开 JS/文档/移动端提取查询"
+          ],
+          "next": [
+            "只做公开 schema/只读接口验证",
+            "不做深度攻击"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate"
+      ]
+    },
+    {
+      "id": "mobile-miniapp",
+      "name": "移动端与小程序",
+      "category": "资产与云",
+      "phase": "验证",
+      "aliases": [
+        "App API",
+        "小程序",
+        "公众号",
+        "H5"
+      ],
+      "summary": "从公开入口与自控账号发现移动端 API；只在授权范围内做只读最小验证。",
+      "where": [
+        "App/小程序/公众号/企业微信 H5",
+        "隐私政策/客服链接",
+        "小程序公开包/JS",
+        "移动端登录与查询接口"
+      ],
+      "signals": [
+        "API host 与 Web 不同",
+        "移动端接口鉴权更弱/字段更多",
+        "公开配置中的域名"
+      ],
+      "minimal_proof": [
+        "只对公开/自控账号接口做只读验证",
+        "未授权/越权按对应卡片最小证明",
+        "不在设备上绕过 SSL pinning 攻击真实用户"
+      ],
+      "evidence": [
+        "公开入口与 API 域名来源",
+        "只读请求/响应",
+        "自控账号说明"
+      ],
+      "stop": [
+        "不盗用他人账号、不批量抓包、不攻击真实用户",
+        "出现真实用户数据/写入即停"
+      ],
+      "bottlenecks": [
+        {
+          "when": "没有设备/证书",
+          "search": [
+            "小程序/应用商店公开信息、隐私政策、H5 链接"
+          ],
+          "next": [
+            "从公开网页/JS 提取 API host 线索",
+            "记录 blocker，不展开移动端攻击"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate",
+        "src-recon"
+      ]
+    },
+    {
+      "id": "cloud-middleware",
+      "name": "云存储 / 中间件未授权",
+      "category": "资产与云",
+      "phase": "验证",
+      "aliases": [
+        "OSS",
+        "S3",
+        "MinIO",
+        "Nacos",
+        "Druid",
+        "Actuator",
+        "Jenkins",
+        "K8s API"
+      ],
+      "summary": "只访问 1 次证明未授权/配置暴露；不下载全量数据、不创建用户、不改配置。",
+      "where": [
+        "bucket/对象存储",
+        "Nacos/Druid/Eureka/Actuator",
+        "Jenkins/GitLab/K8s API",
+        "旧管理控制台"
+      ],
+      "signals": [
+        "JS 中出现 bucket/endpoint",
+        "管理台标题/文档页",
+        "默认端口可访问"
+      ],
+      "minimal_proof": [
+        "访问 1 次证明未授权页面/元数据",
+        "不下载全量数据、不修改配置、不创建 token"
+      ],
+      "evidence": [
+        "请求/响应最小片段",
+        "页面原图（含目标特征）",
+        "未进一步利用声明"
+      ],
+      "stop": [
+        "不列举/下载业务数据、不创建用户、不写配置、不容器逃逸",
+        "拿到凭据/权限立即停"
+      ],
+      "bottlenecks": [
+        {
+          "when": "只有文档暴露",
+          "search": [
+            "判断平台是否接收仅文档/版本暴露"
+          ],
+          "next": [
+            "仅当有可验证影响才提交；否则归档"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate",
+        "src-recon"
+      ]
+    },
+    {
+      "id": "js-recon",
+      "name": "JS 侦察 / 前端信息泄露",
+      "category": "信息与配置",
+      "phase": "验证",
+      "aliases": [
+        "chunk",
+        "source map",
+        "baseURL",
+        "硬编码密钥",
+        "API 提取"
+      ],
+      "summary": "静态提取接口与配置，把 JS 变成假设来源；密钥只证明格式，不实测。",
+      "where": [
+        "首页/登录页 JS",
+        "Webpack chunk/manifest/runtime",
+        "source map",
+        "移动端 JSON 配置"
+      ],
+      "signals": [
+        "baseURL/API 路径/内部域名",
+        "非占位符的 AK/SK/AppSecret/Token",
+        "调试开关/隐藏路由"
+      ],
+      "minimal_proof": [
+        "提取接口清单；匿名只读接口 1 次验证",
+        "密钥类只证明格式与上下文，不登录"
+      ],
+      "evidence": [
+        "JS 来源与关键行（脱敏）",
+        "接口台账",
+        "验证请求/响应"
+      ],
+      "stop": [
+        "不用泄露凭据登录、不下载全量源码/数据",
+        "出现有效凭据/真实用户数据即停",
+        "混淆无果 15 分钟止损"
+      ],
+      "bottlenecks": [
+        {
+          "when": "JS 混淆/无 map",
+          "search": [
+            "chunk/manifest/runtime 列出全部脚本",
+            "Network 看实际请求",
+            "sourceMappingURL 查 map"
+          ],
+          "next": [
+            "完整列出 chunk 后静态搜接口前缀",
+            "看 iframe/统一认证/微前端入口",
+            "无果则转业务页面"
+          ]
+        }
+      ],
+      "skills": [
+        "src-recon",
+        "src-vuln-playbook",
+        "owasp-web-audit"
+      ]
+    },
+    {
+      "id": "public-disclosure",
+      "name": "公开公示 / 附件类敏感信息",
+      "category": "信息与配置",
+      "phase": "验证",
+      "aliases": [
+        "公示泄露",
+        "PDF 附件",
+        "录取名单",
+        "补贴公示",
+        "脱敏"
+      ],
+      "summary": "只确认是否存在不必要的敏感字段；只留 1 条最小证据，不批量下载、不传播。",
+      "where": [
+        "招生/录取/成绩/补贴/评奖公示",
+        "PDF/XLS 附件",
+        "新闻附件/旧站归档"
+      ],
+      "signals": [
+        "公示页面含姓名/证件号/手机号等",
+        "附件可匿名下载",
+        "页面未脱敏"
+      ],
+      "minimal_proof": [
+        "只打开 1 条公示/附件确认字段类型与页面 URL",
+        "记录字段类型与必要摘要",
+        "不批量下载/不保存完整名单"
+      ],
+      "evidence": [
+        "页面 URL 与原图（最小区域）",
+        "附件中 1 条记录（脱敏）",
+        "数量仅写已确认范围"
+      ],
+      "stop": [
+        "不批量采集证件号/手机号、不对外传播",
+        "确认存在即停，不翻页/下载更多",
+        "出现真实个人数据立即停止保存"
+      ],
+      "bottlenecks": [
+        {
+          "when": "平台不收公开信息",
+          "search": [
+            "核对平台对公开信息/弱敏感字段的规则"
+          ],
+          "next": [
+            "只有未脱敏的必要敏感字段才有价值",
+            "按规则保留最小证据，避免批量"
+          ]
+        }
+      ],
+      "skills": [
+        "src-vuln-playbook",
+        "src-validate",
+        "src-report"
+      ]
+    }
+  ],
+  "bottlenecks": [
+    {
+      "id": "assets-thin",
+      "title": "资产少，只看到主站/官网",
+      "symptoms": "只有 www 和几个门户，没有业务系统",
+      "first_split": [
+        "是数据源单一，还是新资产不在 DNS（移动端/小程序/历史）？",
+        "新资产是否在授权范围？"
+      ],
+      "search": [
+        "crt.sh %.example.edu.cn",
+        "FOFA/Hunter/Quake domain=example.edu.cn",
+        "site:example.edu.cn -www inurl:login",
+        "\"example.edu.cn\" (招标 OR 采购 OR 招聘 OR 公众号 OR 小程序)",
+        "GitHub \"example.edu.cn\" filename:.env"
+      ],
+      "next": [
+        "官网机构设置/服务大厅/招标采购人工浏览 10 分钟",
+        "应用商店/小程序/公众号找 API 域名",
+        "证书 SAN + 被动 DNS 补子域",
+        "MX/SPF/TXT 找邮箱与云线索（只作线索）"
+      ],
+      "stop": "连续 20 条同模板/CDN 资产；时间预算用掉 40% 仍未出现新业务面",
+      "techniques": [
+        "unauth-api",
+        "js-recon",
+        "mobile-miniapp"
+      ]
+    },
+    {
+      "id": "all-401-403",
+      "title": "全部 401/403/超时/WAF",
+      "symptoms": "接口不是 403 就是跳登录；部分响应像 WAF",
+      "first_split": [
+        "服务在但需要登录？",
+        "WAF/白名单/路径不对？",
+        "是否存在登录前被放行的只读接口？"
+      ],
+      "search": [
+        "site:example.edu.cn intitle:统一身份认证",
+        "site:example.edu.cn inurl:swagger OR inurl:api-docs OR inurl:graphql",
+        "JS 中搜登录前接口：captcha/config/version/health/public"
+      ],
+      "next": [
+        "记录 WAF/Server 指纹，不绕",
+        "同目录找公开兄弟接口对照",
+        "查官网公开 API 文档/帮助中心",
+        "浏览器正常流程确认实际登录要求"
+      ],
+      "stop": "WAF 拦截/验证码/IP 封禁；无兄弟差异；没有公开入口。停止该面并记 blocker",
+      "techniques": [
+        "unauth-api",
+        "auth-session"
+      ]
+    },
+    {
+      "id": "static-cdn",
+      "title": "只有静态官网/CDN 首页",
+      "symptoms": "首页是展示页，找不到登录和业务入口",
+      "first_split": [
+        "纯展示站？",
+        "业务在其他子域/路径/统一认证/小程序？"
+      ],
+      "search": [
+        "site:example.edu.cn inurl:login OR inurl:portal OR inurl:admin",
+        "\"example.edu.cn\" 统一认证 OR CAS OR SSO OR 服务大厅",
+        "Wayback example.edu.cn/*",
+        "Common Crawl \"example.edu.cn\" inurl:api"
+      ],
+      "next": [
+        "首页/页脚/服务通道找外链与二维码文案",
+        "CT SAN + 历史 URL 找并行业务子域",
+        "robots/sitemap/JS baseURL 找 API",
+        "定位统一认证入口"
+      ],
+      "stop": "确认纯展示且无外链/移动端/历史入口；转向有业务信号的资产",
+      "techniques": [
+        "js-recon",
+        "unauth-api"
+      ]
+    },
+    {
+      "id": "strict-auth",
+      "title": "接口全部受保护，没有匿名响应",
+      "symptoms": "所有已发现端点都 401/403",
+      "first_split": [
+        "鉴权严格，还是只测了业务路径？",
+        "有没有公开/半公开只读接口？"
+      ],
+      "search": [
+        "site:example.edu.cn swagger OR api-docs OR openapi",
+        "公开帮助中心/开发者文档",
+        "JS 搜 health/config/version/public/open"
+      ],
+      "next": [
+        "认证矩阵：匿名 vs 自控账号只读对照",
+        "关注登录前/注册/重置/验证码/配置/公开字典",
+        "对登录流程建模，找匿名必经接口"
+      ],
+      "stop": "没有匿名差异、没有公开文档/登录前接口；记录未发现匿名暴露面并切换",
+      "techniques": [
+        "unauth-api",
+        "auth-session"
+      ]
+    },
+    {
+      "id": "no-params",
+      "title": "有接口但没参数/不知道测什么",
+      "symptoms": "只看到接口路径，不知道 body/query 怎么构造",
+      "first_split": [
+        "参数在 JS/表单，还是服务端从会话推导？",
+        "是否漏了懒加载 chunk 或历史 JS？"
+      ],
+      "search": [
+        "JS 搜 axios/fetch/request/params/data",
+        "HTML form/input/data-*",
+        "sourceMappingURL 与 *.map",
+        "Wayback/HAR/文档示例"
+      ],
+      "next": [
+        "浏览器正常业务流程记录实际请求",
+        "列出全部 chunk 静态提取接口与参数名",
+        "只尝试文档/JS 出现过的参数与少量语义参数",
+        "关注对象标识/批量/导出/分页/排序字段"
+      ],
+      "stop": "纯展示或无功能参数；连续 3 次最小验证失败判伪",
+      "techniques": [
+        "js-recon",
+        "idor",
+        "business-logic"
+      ]
+    },
+    {
+      "id": "low-impact-only",
+      "title": "只有配置泄露/低危，平台不收",
+      "symptoms": "有 Swagger/Actuator/版本信息，但平台认为无影响",
+      "first_split": [
+        "是平台忽略的无意义泄露，还是有结构性的敏感配置？",
+        "能否只读验证影响而不越界？"
+      ],
+      "search": [
+        "平台忽略清单/历史报告",
+        "Swagger 列出的公开只读接口",
+        "JS 里非占位符配置与内部入口"
+      ],
+      "next": [
+        "按手法卡核对结构性证据",
+        "从文档转向可验证的未授权只读行为",
+        "对照定级锚点，不硬升高危"
+      ],
+      "stop": "只有版本/占位符/公开信息/无影响文档暴露；平台明确不收则归档",
+      "techniques": [
+        "info-exposure",
+        "cloud-middleware",
+        "unauth-api"
+      ]
+    },
+    {
+      "id": "js-obfuscated",
+      "title": "JS 混淆/无 source map/接口难找",
+      "symptoms": "JS 一大坨、找不到 API、页面像 SPA",
+      "first_split": [
+        "缺 chunk/懒加载？",
+        "路由 guard 还是服务端渲染？",
+        "接口是否在 iframe/统一认证/微前端？"
+      ],
+      "search": [
+        "manifest/runtime 找全部 chunk",
+        "sourceMappingURL + *.map",
+        "DevTools Network 正常流程记录",
+        "chunk 名含 open/public/pass/sso/pay/upload"
+      ],
+      "next": [
+        "完整列出 script chunk 静态搜接口前缀",
+        "有 map 查看 sourcesContent",
+        "浏览器正常操作看实际请求",
+        "看 iframe/SSO 边界"
+      ],
+      "stop": "混淆 JS 无静态线索且正常业务流程无新入口；15 分钟止损",
+      "techniques": [
+        "js-recon"
+      ]
+    },
+    {
+      "id": "no-account",
+      "title": "没有账号/只有一个账号",
+      "symptoms": "需要登录或双账号才能验证越权",
+      "first_split": [
+        "公开面能否证明？",
+        "项目是否允许自助注册/提供测试账号？"
+      ],
+      "search": [
+        "项目规则页/自助注册入口/测试环境说明",
+        "公开的登录前只读接口"
+      ],
+      "next": [
+        "按规则创建两个自控账号 A/B",
+        "只有一个时做匿名只读对照与业务状态机分析",
+        "把缺账号写成 blocker"
+      ],
+      "stop": "无法获得第二个自控账号且规则不允许进一步验证；越权结论只保留为线索",
+      "techniques": [
+        "idor",
+        "unauth-api",
+        "business-logic"
+      ]
+    },
+    {
+      "id": "unstable",
+      "title": "结果不稳定（时好时坏/疑似缓存/限流）",
+      "symptoms": "同样请求有时 200 有时 403/超时；不确定是不是漏洞",
+      "first_split": [
+        "权限差异、数据状态、缓存/CDN、灰度，还是网络抖动？",
+        "是否触发限流/异常？"
+      ],
+      "search": [
+        "响应头 Age/X-Cache/Vary/CDN/Set-Cookie",
+        "多次对照的状态/长度/耗时"
+      ],
+      "next": [
+        "3 次基线与 3 次测试对照",
+        "换独立会话/浏览器只读复现",
+        "检查缓存与 CDN 头"
+      ],
+      "stop": "3 次测试无稳定差异，或触发 429/503/验证码/变慢；结果只成功一次一律标线索",
+      "techniques": [
+        "unauth-api",
+        "sqli",
+        "idor"
+      ]
+    },
+    {
+      "id": "csf-ignored",
+      "title": "CORS/跳转/反射 XSS 被忽略",
+      "symptoms": "有输出但平台不收孤立配置问题",
+      "first_split": [
+        "是否只是孤立配置？",
+        "能否证明认证/token/敏感数据影响？"
+      ],
+      "search": [
+        "平台忽略清单",
+        "API 是否返回用户相关数据",
+        "跳转是否出现在 OAuth/SSO/重置流程"
+      ],
+      "next": [
+        "CORS：确认 Origin 反射 + 凭证 + 用户数据",
+        "跳转：查认证/回调链，不钓鱼",
+        "XSS：只证明弹窗，不窃取 Cookie"
+      ],
+      "stop": "无法证明实质影响；按平台规则归档，不反复换标题提交",
+      "techniques": [
+        "cors",
+        "csrf-open-redirect",
+        "xss"
+      ]
+    },
+    {
+      "id": "rejected",
+      "title": "报告被退回",
+      "symptoms": "无法复现/无实质影响/重复/超范围/证据含真实数据",
+      "first_split": [
+        "先归因是哪一类退回？",
+        "缺的是证据、影响还是范围？"
+      ],
+      "search": [
+        "对照 src-validate 9 问与平台规则原文",
+        "查项目公告/历史报告/平台清单"
+      ],
+      "next": [
+        "只补 1 个关键缺口（对照请求/独立复现/范围依据）",
+        "影响不成立就降级或丢弃",
+        "范围外立即停并记录",
+        "敏感数据改最小脱敏证据"
+      ],
+      "stop": "威胁模型不成立/平台明确不收/重复；归档，不在同一结论上反复消耗",
+      "techniques": [
+        "info-exposure",
+        "unauth-api",
+        "idor"
+      ]
+    },
+    {
+      "id": "time-pressure",
+      "title": "时间不够，想全面覆盖",
+      "symptoms": "资产多、时间少、每个方向都做了一半",
+      "first_split": [
+        "最可能出可提交结果的是哪一个资产/入口？",
+        "哪些假设已被证伪？"
+      ],
+      "search": [
+        "重排：业务关键度×暴露面×漏洞概率×验证成本倒数",
+        "先做 1 请求可证的方向"
+      ],
+      "next": [
+        "保留 1 个主攻+2 个顺手，其余 parked",
+        "每 30 分钟写 结论/新事实/下一步/停止条件",
+        "用可提交线索数衡量产出"
+      ],
+      "stop": "到达时间窗或止损线；记录回来条件",
+      "techniques": [
+        "unauth-api",
+        "info-exposure",
+        "idor"
+      ]
+    },
+    {
+      "id": "scope-doubt",
+      "title": "不确定资产是否在范围/归属",
+      "symptoms": "空间测绘/历史 DNS/第三方托管给出疑似资产，但不敢测",
+      "first_split": [
+        "是否有证书/页脚/ICP/单位清单证明归属？",
+        "是否在 scope 与时间窗内？"
+      ],
+      "search": [
+        "scope.yaml include/exclude",
+        "证书 SAN/CN",
+        "ICP/官网/招标",
+        "第三方合同或公开归属说明"
+      ],
+      "next": [
+        "只记录，不请求；把归属依据写进资产表",
+        "请用户确认并显式维护范围文件",
+        "共享 CDN/第三方 SaaS 不按 IP 归属"
+      ],
+      "stop": "归属或授权不确定 → 停止请求；只保留为候选线索",
+      "techniques": [
+        "subdomain-takeover",
+        "js-recon"
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "source": "crt.sh",
+      "syntax": "%.example.edu.cn",
+      "usage": "证书透明度子域与 SAN 发现；只取严格后缀匹配"
+    },
+    {
+      "source": "crt.sh JSON",
+      "syntax": "https://crt.sh/?q=%25.example.edu.cn&output=json",
+      "usage": "批量获取证书记录（手工查询）"
+    },
+    {
+      "source": "Google/Bing",
+      "syntax": "site:example.edu.cn -www",
+      "usage": "子域页面与非 www 入口"
+    },
+    {
+      "source": "Google/Bing",
+      "syntax": "site:example.edu.cn inurl:login OR inurl:admin OR inurl:portal",
+      "usage": "登录/后台/门户"
+    },
+    {
+      "source": "Google/Bing",
+      "syntax": "site:example.edu.cn filetype:pdf OR filetype:xlsx",
+      "usage": "公开附件与历史文档"
+    },
+    {
+      "source": "Google/Bing",
+      "syntax": "\"example.edu.cn\" (招标 OR 采购 OR 招聘 OR 公众号 OR 小程序)",
+      "usage": "组织与业务系统线索"
+    },
+    {
+      "source": "FOFA",
+      "syntax": "domain=\"example.edu.cn\"",
+      "usage": "按域名关联资产（需平台账号）"
+    },
+    {
+      "source": "FOFA",
+      "syntax": "cert=\"example.edu.cn\"",
+      "usage": "按证书关联（需先确认归属与范围）"
+    },
+    {
+      "source": "FOFA",
+      "syntax": "title=\"智慧校园\" && domain=\"example.edu.cn\"",
+      "usage": "标题+域名缩小业务系统"
+    },
+    {
+      "source": "Quake",
+      "syntax": "domain:\"example.edu.cn\"",
+      "usage": "资产测绘"
+    },
+    {
+      "source": "Hunter",
+      "syntax": "domain=\"example.edu.cn\"",
+      "usage": "资产测绘"
+    },
+    {
+      "source": "ZoomEye",
+      "syntax": "domain=\"example.edu.cn\"",
+      "usage": "资产测绘"
+    },
+    {
+      "source": "Shodan",
+      "syntax": "ssl.cert.subject.CN:\"example.edu.cn\"",
+      "usage": "证书主体"
+    },
+    {
+      "source": "GitHub/Gitee",
+      "syntax": "\"example.edu.cn\" filename:.env",
+      "usage": "公开仓库配置线索"
+    },
+    {
+      "source": "GitHub/Gitee",
+      "syntax": "\"example.edu.cn\" (api OR openapi OR baseURL)",
+      "usage": "公开接口与前端线索"
+    },
+    {
+      "source": "Wayback",
+      "syntax": "example.edu.cn/*",
+      "usage": "历史 URL/JS（线索，需当前解析验证）"
+    },
+    {
+      "source": "urlscan.io",
+      "syntax": "domain:example.edu.cn",
+      "usage": "历史页面/请求（公开扫描记录）"
+    },
+    {
+      "source": "Common Crawl",
+      "syntax": "*.example.edu.cn",
+      "usage": "历史 URL 索引"
+    }
+  ]
+}

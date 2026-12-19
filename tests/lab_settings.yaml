@@ -1,0 +1,14 @@
+# 本地靶场专用配置（仅供自测，不用于真实目标）
+project: 本地靶场
+http:
+  timeout: 3
+  retries: 0
+  threads: 8
+  rate_limit_per_sec: 300
+probe:
+  ports: [18080]
+  tls_info: false
+dirmap:
+  wordlist: data/wordlists/dirs.txt
+report:
+  formats: [json, md, html]

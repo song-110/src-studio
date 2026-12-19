@@ -1,0 +1,3 @@
+-r requirements.txt
+# 仅构建 Windows 发行物时需要（源码/浏览器运行不需要）：
+# pyinstaller>=6.0

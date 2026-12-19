@@ -1,0 +1,12 @@
+# Laravel / PHP 应用定向抽查（只读，不含 RCE 利用路径）
+.env
+.env.bak
+.env.example
+storage/logs/laravel.log
+telescope
+telescope/requests
+_ignition/health-check
+horizon
+.git/HEAD
+composer.json
+artisan

@@ -1,0 +1,24 @@
+{
+  "name": "@local/src-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SRC Studio（猎迹工作台）DSH companion: record research graph nodes, draft vulnerability packages and read playbooks/workflows.",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.png"
+  },
+  "files": [
+    "index.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.png"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

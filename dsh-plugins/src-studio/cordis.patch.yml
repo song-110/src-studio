@@ -1,0 +1,13 @@
+# SRC Studio companion bundle: registers src_studio_* tools in DSH.
+# projectRoot is left empty on purpose: the plugin auto-detects the workspace
+# (source checkout or unpacked SRC-Studio release) relative to the plugin folder.
+# If the plugin is installed elsewhere, set projectRoot to the workspace path.
+# In a release workspace the plugin uses the bundled SRC-Studio.exe bridge;
+# in a source checkout it uses `python -m src_studio bridge` (configure python if needed).
+- insert:
+    - id: src-studio
+      name: '@local/src-studio'
+      config:
+        projectRoot: ''
+        python: 'python'
+        timeoutMs: 30000

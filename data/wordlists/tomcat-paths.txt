@@ -1,0 +1,7 @@
+manager/html
+manager/status
+manager/text/list
+host-manager/html
+examples/
+docs/
+RELEASE-NOTES.txt

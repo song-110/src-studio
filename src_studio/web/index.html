@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <title>SRC Studio · 猎迹工作台</title>
+  <link rel="icon" href="/favicon.png" type="image/png">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div id="app">
+    <div id="boot-screen" class="boot-screen">
+      <div class="boot-mark" aria-hidden="true"><img src="/logo.png" alt="SRC Studio logo"></div>
+      <h1>SRC Studio</h1>
+      <p id="boot-text">正在连接本地工作台…</p>
+    </div>
+    <div id="shell" class="shell hidden">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true"><img src="/logo.png" alt="SRC Studio logo"></div>
+          <div class="brand-text">
+            <strong>SRC Studio</strong>
+            <span>猎迹工作台</span>
+          </div>
+        </div>
+        <div class="case-box">
+          <label for="case-switcher">当前项目</label>
+          <select id="case-switcher" aria-label="切换项目"></select>
+          <button id="btn-new-case" class="btn btn-ghost btn-sm" type="button">＋ 新建项目</button>
+        </div>
+        <div class="mode-box">
+          <span class="mode-box-label">功能模式</span>
+          <div class="mode-switch" id="mode-switch" role="tablist" aria-label="功能模式"></div>
+          <p class="mode-hint" id="mode-hint"></p>
+        </div>
+        <nav id="nav" class="nav" aria-label="主导航"></nav>
+        <div class="sidebar-foot">
+          <div class="local-pill"><span class="pulse-dot"></span> LOCAL ONLY · 127.0.0.1</div>
+          <div id="version-line" class="version-line">SRC Studio</div>
+        </div>
+      </aside>
+      <main class="main">
+        <header class="topbar">
+          <div class="topbar-title">
+            <h1 id="page-title">总览</h1>
+            <p id="page-sub"></p>
+          </div>
+          <div id="top-actions" class="top-actions"></div>
+        </header>
+        <section id="view" class="view" tabindex="-1"></section>
+      </main>
+    </div>
+    <div id="modal-root"></div>
+    <div id="toast-root" aria-live="polite"></div>
+  </div>
+</body>
+</html>

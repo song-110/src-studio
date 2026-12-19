@@ -1,0 +1,25 @@
+# 授权范围白名单 —— 使用前必须由你亲手填写！
+#
+# 只有这里的域名 / IP / CIDR 会被 AutoSRC 与 SRC Studio Scope Check 放行。
+# 请对照厂商项目授权清单、资产归属与测试时间窗逐条确认后再写入。
+# 工作台不会自动扩域；空文件 = 拒绝一切目标。
+#
+# 示例（请替换为你的授权资产后取消注释）：
+# domains:
+#   - example.edu.cn
+#   - "*.app.example.edu.cn"
+# include_subdomains: true
+# ips:
+#   - 198.51.100.10
+# cidrs:
+#   - 198.51.100.0/24
+# exclude:
+#   - pay.example.edu.cn
+# allow_private: false
+
+domains: []
+include_subdomains: true
+ips: []
+cidrs: []
+exclude: []
+allow_private: false

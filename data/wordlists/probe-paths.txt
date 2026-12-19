@@ -1,0 +1,21 @@
+# 定向抽查路径（人工挑选的高信号路径，非爆破字典）
+# 用法：python tools/check_paths.py <base-url> --paths data/wordlists/probe-paths.txt --out <dir>
+.git/HEAD
+.git/config
+.env
+web.config
+WEB-INF/web.xml
+backup.zip
+www.zip
+web.zip
+db.sql
+actuator/health
+actuator/env
+swagger-ui.html
+v2/api-docs
+druid/index.html
+phpinfo.php
+trace.axd
+elmah.axd
+robots.txt
+sitemap.xml

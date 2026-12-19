@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "SRC Studio research workbench",
+    "description": "Connects DSH sessions to the local SRC Studio research graph, vulnerability drafts, playbooks and workflows.",
+    "detail": "docs/DETAIL.md"
+  }
+}
